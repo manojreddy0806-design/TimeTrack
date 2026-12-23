@@ -51,7 +51,10 @@ class Config:
     # Format: postgresql://username:password@localhost:5432/database_name
     # Default falls back to SQLite for easy setup
     database_url = os.getenv("DATABASE_URL") or os.getenv("POSTGRESQL_URI")
-    is_postgresql = database_url and ("postgresql://" in database_url or "postgres://" in database_url)
+    if database_url and database_url.startswith("postgres://"):
+        # Some hosts use this short form, which SQLAlchemy does not accept
+        database_url = database_url.replace("postgres://", "postgresql://", 1)
+    is_postgresql = database_url and "postgresql://" in database_url
     
     if database_url:
         # Only use PostgreSQL if explicitly configured
