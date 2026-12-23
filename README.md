@@ -57,6 +57,10 @@ flask --app backend.app run
 
 It uses a local SQLite file unless you set `DATABASE_URL`. Creating a company account goes through Stripe, so sign-up also needs `STRIPE_SECRET_KEY`, the `STRIPE_PRICE_ID_*` values and a webhook secret from a Stripe test account.
 
+## Try it without signing up
+
+Add `DEMO_PASSWORD` to `.env` (8 or more characters, with an uppercase letter, a lowercase letter, a number and a symbol) and restart. The app creates a demo company with made-up staff. Log in as `demoadmin` or `demostore` with that password.
+
 ## Run the tests
 
 ```bash

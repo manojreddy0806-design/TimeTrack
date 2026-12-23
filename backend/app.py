@@ -77,6 +77,11 @@ def create_app():
             # Don't re-raise - allow app to start and handle DB errors at request time
             # This is important for serverless functions where DB might not be available at cold start
     
+    # Create the demo company when DEMO_PASSWORD is set
+    from backend.services.demo import ensure_demo_company
+    with app.app_context():
+        ensure_demo_company()
+    
     # Check email configuration at startup
     try:
         from backend.routes.tenants import get_email_config
