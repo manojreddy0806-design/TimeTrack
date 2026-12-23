@@ -19,23 +19,39 @@ def health():
             model.query.first()
     except OperationalError as error:
         db.session.rollback()
-        return jsonify({"app": "ok", "database": kind, "status": "unreachable", "reason": _reason(error)}), 503
+        return jsonify({"app": "ok", "database": kind, "status": "unreachable", "reason": _reason(error),
+                        "provider": _provider()}), 503
     except SQLAlchemyError:
         db.session.rollback()
         return jsonify({"app": "ok", "database": kind, "status": "needs an update"}), 503
     return jsonify({"app": "ok", "database": kind, "status": "ok"})
 
 
+# Known driver messages and what they mean. Unknown ones stay "other" so nothing private leaks.
+REASONS = (
+    ("translate host name", "address not found"),
+    ("tenant or user not found", "database paused or deleted"),
+    ("endpoint", "database paused or disabled"),
+    ("quota", "usage limit reached"),
+    ("password authentication", "login refused"),
+    ("does not exist", "database or user does not exist"),
+    ("timeout", "timed out"),
+    ("timed out", "timed out"),
+    ("ssl connection has been closed", "host closed the connection"),
+    ("closed the connection", "host closed the connection"),
+    ("does not support ssl", "ssl not supported"),
+    ("too many", "too many connections"),
+    ("refused", "connection refused"),
+    ("unable to open database file", "no database configured"),
+)
+HOSTS = ("render.com", "neon.tech", "supabase.co", "supabase.com", "railway", "amazonaws.com", "aivencloud.com")
+
+
 def _reason(error):
-    text = str(error).lower()
-    if "translate host name" in text:
-        return "address not found"
-    if "password authentication" in text or "role" in text:
-        return "login refused"
-    if "timeout" in text or "timed out" in text:
-        return "timed out"
-    if "refused" in text or "closed the connection" in text:
-        return "connection refused"
-    if "unable to open database file" in text:
-        return "no database configured"
-    return "other"
+    text = str(error.orig).lower()
+    return next((meaning for phrase, meaning in REASONS if phrase in text), "other")
+
+
+def _provider():
+    host = db.engine.url.host or ""
+    return next((name for name in HOSTS if name in host), "other")
