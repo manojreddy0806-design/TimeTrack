@@ -85,10 +85,10 @@ class TestStoreAccessPolicy(unittest.TestCase):
         
         # Test cases for overnight store
         test_cases = [
-            # Before window (19:30 UTC)
-            (datetime(2024, 1, 15, 19, 30, 0, tzinfo=self.utc), False, "Before window"),
-            # Window start (19:31 UTC)
-            (datetime(2024, 1, 15, 19, 31, 0, tzinfo=self.utc), True, "Window start"),
+            # Before window (19:29 UTC)
+            (datetime(2024, 1, 15, 19, 29, 0, tzinfo=self.utc), False, "Before window"),
+            # Window start: 30 minutes before opening (19:30 UTC)
+            (datetime(2024, 1, 15, 19, 30, 0, tzinfo=self.utc), True, "Window start"),
             # During hours (23:00 UTC)
             (datetime(2024, 1, 15, 23, 0, 0, tzinfo=self.utc), True, "During hours"),
             # Close time (02:00 UTC next day)
