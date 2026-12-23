@@ -40,6 +40,13 @@ def handle_store_error(e):
     if isinstance(e, HTTPException):
         status_code = e.code
     
+    # Say what is wrong when the visitor can act on it
+    from sqlalchemy.exc import OperationalError
+    if status_code == 429:
+        return jsonify({"error": "Too many login attempts. Wait one minute and try again."}), 429
+    if isinstance(e, OperationalError):
+        return jsonify({"error": "The database is offline right now. Please try again later."}), 503
+
     # Always return JSON error response
     import os
     if os.getenv("FLASK_ENV") == "development":

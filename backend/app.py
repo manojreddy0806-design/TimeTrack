@@ -164,6 +164,7 @@ def create_app():
     from backend.routes.billings import bp as billings_bp
     from backend.routes.auto_clockout import bp as auto_clockout_bp
     from backend.routes.alerts import bp as alerts_bp
+    from backend.routes.health import bp as health_bp
 
     # Register error handlers BEFORE blueprints to ensure they catch all errors
     # Global error handler to ensure all API errors return JSON
@@ -247,6 +248,7 @@ def create_app():
     app.register_blueprint(billings_bp, url_prefix="/api/billings")
     app.register_blueprint(auto_clockout_bp, url_prefix="/api/auto-clockout")
     app.register_blueprint(alerts_bp, url_prefix="/api/alerts")
+    app.register_blueprint(health_bp, url_prefix="/api/health")
     
     # Limit password guessing: 5 login attempts per minute from one address
     for endpoint in ("stores.store_login", "stores.manager_login", "managers.super_admin_login",
