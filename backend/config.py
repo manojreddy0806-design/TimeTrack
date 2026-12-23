@@ -29,7 +29,7 @@ try:
             # Try to access a module to ensure it's loaded
             # This will fail if Stripe isn't properly initialized
             _ = stripe.Customer
-            print(f"INFO: Stripe initialized with API key (length: {len(STRIPE_SECRET_KEY)}, starts with: {STRIPE_SECRET_KEY[:7]}...)")
+            print(f"INFO: Stripe initialized with API key")
         except (AttributeError, TypeError) as init_error:
             print(f"WARNING: Stripe initialized but internal modules may not be loaded: {init_error}")
             print(f"WARNING: This may cause issues when using Stripe API. Try reinstalling stripe: pip install --upgrade stripe")
@@ -103,10 +103,6 @@ class Config:
     # SECURITY WARNING: Never use the default "dev-key" in production!
     # Set SECRET_KEY environment variable to a strong random string (min 32 chars)
     SECRET_KEY = os.getenv("SECRET_KEY")
-    
-    # Super Admin credentials (for managing managers)
-    SUPER_ADMIN_USERNAME = os.getenv('SUPER_ADMIN_USERNAME', 'superadmin')
-    SUPER_ADMIN_PASSWORD = os.getenv('SUPER_ADMIN_PASSWORD', 'superadmin123')
     
     # Stripe configuration
     STRIPE_SECRET_KEY = STRIPE_SECRET_KEY

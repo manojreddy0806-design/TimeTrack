@@ -65,12 +65,9 @@ def get_stripe_config():
     
     # Debug logging (only first few chars for security)
     if stripe_key:
-        print(f"INFO: STRIPE_SECRET_KEY found (length: {len(stripe_key)}, starts with: {stripe_key[:7]}...)")
+        print(f"INFO: STRIPE_SECRET_KEY found ")
     else:
-        print(f"WARNING: STRIPE_SECRET_KEY not found or empty. Raw value: {repr(stripe_key_raw)}")
-        # List all env vars that start with STRIPE
-        stripe_vars = {k: v[:20] + "..." if len(v) > 20 else v for k, v in os.environ.items() if k.startswith("STRIPE")}
-        print(f"DEBUG: Stripe-related env vars: {stripe_vars}")
+        print(f"WARNING: STRIPE_SECRET_KEY not found or empty. ")
     
     price_ids = {
         'basic': os.getenv("STRIPE_PRICE_ID_BASIC", "").strip(),
@@ -353,8 +350,6 @@ def tenant_signup():
             # Log the full error for debugging
             print(f"ERROR: Stripe API error: {error_type}: {error_msg}")
             print(f"DEBUG: Stripe API key set: {bool(stripe.api_key)}")
-            if stripe.api_key:
-                print(f"DEBUG: Stripe API key length: {len(stripe.api_key)}, starts with: {stripe.api_key[:7]}...")
             
             # Return the actual Stripe error message
             return jsonify({
@@ -363,7 +358,6 @@ def tenant_signup():
                 "error_code": getattr(e, 'code', None),
                 "debug": {
                     "stripe_api_key_set": bool(stripe.api_key),
-                    "stripe_api_key_prefix": stripe.api_key[:7] + "..." if stripe.api_key else None,
                     "stripe_error_type": error_type
                 }
             }), 500
@@ -384,8 +378,6 @@ def tenant_signup():
             print(f"ERROR MESSAGE: {error_msg}")
             print(f"DEBUG: Stripe module: {stripe}")
             print(f"DEBUG: Stripe API key set: {bool(stripe.api_key) if stripe else False}")
-            if stripe and stripe.api_key:
-                print(f"DEBUG: Stripe API key length: {len(stripe.api_key)}, starts with: {stripe.api_key[:7]}...")
             print("FULL TRACEBACK:")
             traceback.print_exc(file=sys.stdout)
             print("=" * 80)
@@ -516,7 +508,6 @@ def stripe_webhook():
                 super_admin_password = generate_temp_password()
                 
                 print(f"📧 Preparing to send email to: {tenant.email}")
-                print(f"🔑 Generated password: {super_admin_password}")
                 
                 try:
                     create_manager(
@@ -563,9 +554,8 @@ def stripe_webhook():
                         print(f"   Tenant ID: {tenant_id}")
                         print(f"   Email: {tenant.email}")
                         print(f"   Username: {super_admin_username}")
-                        print(f"   Password: {super_admin_password}")
                         print(f"   ⚠️ Please configure SMTP settings to send emails automatically")
-                        print(f"   ⚠️ User must contact support or check server logs for credentials")
+                        print(f"   ⚠️ To set a password by hand, run: flask --app backend.app reset-admin-password {tenant.email}")
                     
                 except ValueError as e:
                     # Manager already exists or other error
@@ -911,11 +901,10 @@ def get_billing_portal():
 def debug_config():
     """
     Debug endpoint to check Stripe configuration.
-    Available in all environments for troubleshooting.
+    Only available when FLASK_ENV is "development".
     """
-    # Always allow access for debugging - remove this check
-    # if os.getenv("FLASK_ENV") != "development" and os.getenv("FLASK_DEBUG") != "1":
-    #     return jsonify({"error": "Not available in production"}), 403
+    if os.getenv("FLASK_ENV") != "development":
+        return jsonify({"error": "Not found"}), 404
     
     stripe_config = get_stripe_config()
     
@@ -957,8 +946,6 @@ def debug_config():
         "environment_variables": env_vars,
         "stripe_config": {
             "api_key_set": bool(stripe_config['api_key']),
-            "api_key_length": len(stripe_config['api_key']) if stripe_config['api_key'] else 0,
-            "api_key_prefix": stripe_config['api_key'][:7] + "..." if stripe_config['api_key'] else None,
             "price_ids_configured": {k: bool(v) for k, v in stripe_config['price_ids'].items()},
             "webhook_secret_set": bool(stripe_config['webhook_secret'])
         }
