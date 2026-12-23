@@ -243,15 +243,10 @@ def create_app():
     app.register_blueprint(auto_clockout_bp, url_prefix="/api/auto-clockout")
     app.register_blueprint(alerts_bp, url_prefix="/api/alerts")
     
-    # Apply rate limiting to login endpoints
-    # Flask-Limiter will automatically apply rate limits based on decorators
-    try:
-        limiter.limit("5 per minute")(stores_bp.view_functions['store_login'])
-        limiter.limit("5 per minute")(stores_bp.view_functions['manager_login'])
-        limiter.limit("5 per minute")(managers_bp.view_functions['super_admin_login'])
-    except (KeyError, AttributeError):
-        # Endpoints not found or limiter not available - this is okay during development
-        pass
+    # Limit password guessing: 5 login attempts per minute from one address
+    for endpoint in ("stores.store_login", "stores.manager_login", "managers.super_admin_login",
+                     "admins.admin_login", "tenants.tenant_login"):
+        app.view_functions[endpoint] = limiter.limit("5 per minute")(app.view_functions[endpoint])
 
     # Ensure API routes always return JSON, even for error responses
     @app.after_request
@@ -464,6 +459,24 @@ def create_app():
         from backend.models import Inventory
         total = Inventory.query.filter_by(store_id=store_name).count()
         click.echo(f"  Total inventory items: {total}")
+    
+    # CLI command to set a new super admin password, e.g. when the welcome email was not delivered
+    @app.cli.command("reset-admin-password")
+    @click.argument("email")
+    @click.password_option()
+    def reset_admin_password_command(email, password):
+        """Set a new password for a company's super admin"""
+        from backend.auth import validate_password_strength
+        from backend.models import Manager, Tenant, update_manager
+        valid, message = validate_password_strength(password)
+        if not valid:
+            raise click.ClickException(message)
+        tenant = Tenant.query.filter_by(email=email).first()
+        admin = tenant and Manager.query.filter_by(tenant_id=tenant.id, is_super_admin=True).first()
+        if not admin:
+            raise click.ClickException(f"No super admin found for {email}")
+        update_manager(tenant.id, admin.username, password=password)
+        click.echo(f"Password updated for {admin.username}")
     
     # CLI command to run database migrations
     @app.cli.command("migrate")
