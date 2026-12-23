@@ -60,3 +60,10 @@ def test_repeated_logins_are_blocked(app, path):
     codes = [client.post(path, json=body).status_code for _ in range(6)]
     assert 429 not in codes[:5]
     assert codes[5] == 429
+
+
+def test_app_starts_when_postgres_is_unreachable(app, monkeypatch):
+    """Also catches a SQLAlchemy version that does not match the installed driver."""
+    monkeypatch.setattr(Config, "SQLALCHEMY_DATABASE_URI", "postgresql://user:pass@localhost:1/none")
+    from backend.app import create_app
+    assert create_app().test_client().get("/").status_code == 200

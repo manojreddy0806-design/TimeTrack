@@ -36,7 +36,7 @@ except (ImportError, ModuleNotFoundError) as import_error:
     def import_error_handler(path):
         return jsonify({
             "error": "Import error",
-            "message": f"Failed to import application: {str(import_error)}"
+            "message": "The app could not start. Check the server logs."
         }), 500
 
 # Create Flask app instance (only if import succeeded)
@@ -62,7 +62,7 @@ if create_app is not None:
         def error_handler(path):
             return jsonify({
                 "error": "Application initialization failed",
-                "message": str(e)
+                "message": "The app could not start. Check the server logs."
             }), 500
         
         app = error_app
